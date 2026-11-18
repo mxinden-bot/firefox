@@ -5057,6 +5057,12 @@ criteria = "safe-to-deploy"
 delta = "0.4.1@git:e1666352c12a249dacb37927643985e76b7936c1 -> 0.5.0@git:7a57baeddeb3841819e8d591e8efd0e5f2bce380"
 importable = false
 
+[[audits.mtu]]
+who = "Max Inden <mail@max-inden.de>"
+criteria = "safe-to-deploy"
+delta = "0.5.0@git:7a57baeddeb3841819e8d591e8efd0e5f2bce380 -> 0.5.0@git:7a1a6d9b1033daa584bac6bcd02537d00f99b76e"
+importable = false
+
 [[audits.multiversion]]
 who = "Henri Sivonen <hsivonen@hsivonen.fi>"
 criteria = "safe-to-deploy"

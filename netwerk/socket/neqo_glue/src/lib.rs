@@ -14,7 +14,7 @@ use std::{
     ffi::c_void,
     io,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6},
-    num::NonZeroUsize,
+    num::{NonZeroU8, NonZeroUsize},
     path::PathBuf,
     ptr,
     rc::Rc,
@@ -473,6 +473,7 @@ impl NeqoHttp3Conn {
         fast_pto: u32,
         pmtud_enabled: bool,
         pacing_enabled: bool,
+        single_handshake_flight: bool,
         socket: Option<i64>,
     ) -> Result<RefPtr<Self>, nsresult> {
         // Nss init.
@@ -605,11 +606,12 @@ impl NeqoHttp3Conn {
             .max_pto(max_pto)
             .plaintext_resumption_export(static_prefs::pref!(
                 "network.ssl_tokens_cache_persistence"
-            ));
+            ))
+            .single_handshake_flight(single_handshake_flight);
 
         // 0 means "use neqo's spec-compliant default PTO scaling".
         if fast_pto > 0 {
-            if let Ok(v) = u8::try_from(fast_pto) {
+            if let Some(v) = u8::try_from(fast_pto).ok().and_then(NonZeroU8::new) {
                 params = params.fast_pto(v);
             } else {
                 debug_assert!(false, "fast_pto value {fast_pto} exceeds u8::MAX");
@@ -1218,6 +1220,7 @@ pub extern "C" fn neqo_http3conn_new(
     fast_pto: u32,
     socket: i64,
     pmtud_enabled: bool,
+    single_handshake_flight: bool,
     result: &mut *const NeqoHttp3Conn,
 ) -> nsresult {
     *result = ptr::null_mut();
@@ -1238,6 +1241,7 @@ pub extern "C" fn neqo_http3conn_new(
         fast_pto,
         pmtud_enabled,
         true,
+        single_handshake_flight,
         Some(socket),
     ) {
         Ok(http3_conn) => {
@@ -1265,6 +1269,7 @@ pub extern "C" fn neqo_http3conn_new_use_nspr_for_io(
     idle_timeout: u32,
     fast_pto: u32,
     pacing_enabled: bool,
+    single_handshake_flight: bool,
     result: &mut *const NeqoHttp3Conn,
 ) -> nsresult {
     *result = ptr::null_mut();
@@ -1285,6 +1290,7 @@ pub extern "C" fn neqo_http3conn_new_use_nspr_for_io(
         fast_pto,
         false,
         pacing_enabled,
+        single_handshake_flight,
         None,
     ) {
         Ok(http3_conn) => {
@@ -1920,6 +1926,7 @@ impl From<TransportError> for CloseError {
             TransportError::DisabledVersion => Self::TransportInternalErrorOther(29),
             TransportError::UnknownTransportParameter => Self::TransportInternalErrorOther(30),
             TransportError::TooManyPtos => Self::TransportInternalErrorOther(31),
+            TransportError::SingleHandshakeFlightUnanswered => Self::TransportInternalErrorOther(32),
         }
     }
 }
@@ -1990,6 +1997,7 @@ const fn transport_error_to_glean_label(error: &TransportError) -> &'static str 
         TransportError::WrongRole => "WrongRole",
         TransportError::UnknownTransportParameter => "UnknownTransportParameter",
         TransportError::TooManyPtos => "TooManyPtos",
+        TransportError::SingleHandshakeFlightUnanswered => "SingleHandshakeFlightUnanswered",
     }
 }
 

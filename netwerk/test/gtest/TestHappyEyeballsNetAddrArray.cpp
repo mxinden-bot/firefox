@@ -57,7 +57,8 @@ TEST(HappyEyeballsNetAddrArray, MultiAddressARecordIsNotCollapsed)
                 (const HappyEyeballs**)&raw, &origin, 443, &altSvc,
                 happy_eyeballs::IpPreference::Ipv4Only, versions,
                 happy_eyeballs::ResolutionMode::ByIp,
-                /* connection_attempt_delay_ms_override */ 0),
+                /* connection_attempt_delay_ms_override */ 0,
+                /* optimistic_quic */ false),
             NS_OK);
   ASSERT_NE(raw, nullptr);
   // create() hands back an addrefed pointer, and the ASSERTs below return

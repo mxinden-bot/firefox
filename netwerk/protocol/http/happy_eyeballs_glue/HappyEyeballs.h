@@ -29,7 +29,8 @@ class HappyEyeballs final {
                        // Overrides
                        // network.http.happy_eyeballs_connection_attempt_delay
                        // when non-zero.
-                       uint32_t aConnectionAttemptDelayMs = 0);
+                       uint32_t aConnectionAttemptDelayMs = 0,
+                       bool aOptimisticQuic = false);
 
   void AddRef() { happy_eyeballs::happy_eyeballs_addref(this); }
   void Release() { happy_eyeballs::happy_eyeballs_release(this); }
