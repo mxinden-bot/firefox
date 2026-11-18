@@ -4,7 +4,10 @@
 // option. This file may not be copied, modified, or distributed
 // except according to those terms.
 
-use std::{num::NonZeroUsize, time::Duration};
+use std::{
+    num::{NonZeroU8, NonZeroUsize},
+    time::Duration,
+};
 
 use enum_map::{Enum, EnumMap};
 use neqo_common::to_u64;
@@ -153,6 +156,9 @@ pub struct ConnectionParameters {
     /// locally. `None` (the default) disables the check, leaving the idle timeout
     /// as the only backstop.
     max_pto: Option<NonZeroUsize>,
+    /// Whether a client sends its first handshake flight only once. See
+    /// [`ConnectionParameters::single_handshake_flight`].
+    single_handshake_flight: bool,
     preferred_address: PreferredAddressConfig,
     datagram_size: u64,
     initial_rtt: Duration,
@@ -162,6 +168,8 @@ pub struct ConnectionParameters {
     pacing: bool,
     /// Whether the connection performs PLPMTUD.
     pmtud: bool,
+    /// The initial MTU, including IP and UDP headers.
+    initial_mtu: Option<usize>,
     /// Whether PMTUD should take the local interface MTU into account.
     pmtud_iface_mtu: bool,
     /// Whether the connection should use SNI slicing.
@@ -199,6 +207,7 @@ impl Default for ConnectionParameters {
             ack_ratio: Self::DEFAULT_ACK_RATIO,
             idle_timeout: Self::DEFAULT_IDLE_TIMEOUT,
             max_pto: None,
+            single_handshake_flight: false,
             preferred_address: PreferredAddressConfig::Default,
             datagram_size: MAX_DATAGRAM_FRAME_SIZE,
             initial_rtt: DEFAULT_INITIAL_RTT,
@@ -207,6 +216,7 @@ impl Default for ConnectionParameters {
             disable_migration: false,
             pacing: true,
             pmtud: false,
+            initial_mtu: None,
             pmtud_iface_mtu: true,
             sni_slicing: true,
             mlkem: true,
@@ -383,6 +393,28 @@ impl ConnectionParameters {
         self.max_pto
     }
 
+    /// Send the client's first handshake flight only once. If the first PTO fires
+    /// before the server has responded in any way (Initial, Handshake, 1-RTT,
+    /// Retry or Version Negotiation packet), close the connection with
+    /// [`Error::SingleHandshakeFlightUnanswered`] instead of retransmitting.
+    ///
+    /// Use this when the client does not know whether the server supports QUIC,
+    /// e.g. when there is no Alt-Svc and no HTTPS DNS record. If the server does
+    /// not respond, it most likely does not support QUIC, and retransmitting
+    /// would only waste resources.
+    ///
+    /// [`Error::SingleHandshakeFlightUnanswered`]: crate::Error::SingleHandshakeFlightUnanswered
+    #[must_use]
+    pub const fn single_handshake_flight(mut self, single_handshake_flight: bool) -> Self {
+        self.single_handshake_flight = single_handshake_flight;
+        self
+    }
+
+    #[must_use]
+    pub const fn single_handshake_flight_enabled(&self) -> bool {
+        self.single_handshake_flight
+    }
+
     #[must_use]
     pub const fn get_initial_rtt(&self) -> Duration {
         self.initial_rtt
@@ -421,14 +453,9 @@ impl ConnectionParameters {
     /// Scaling PTO this way does not affect when persistent congestion is declared,
     /// but may change how many retransmissions are sent before declaring persistent
     /// congestion.
-    ///
-    /// # Panics
-    ///
-    /// A value of 0 is invalid and will cause a panic.
     #[must_use]
-    pub fn fast_pto(mut self, scale: u8) -> Self {
-        assert_ne!(scale, 0);
-        self.fast_pto = scale;
+    pub const fn fast_pto(mut self, scale: NonZeroU8) -> Self {
+        self.fast_pto = scale.get();
         self
     }
 
@@ -468,6 +495,24 @@ impl ConnectionParameters {
     #[must_use]
     pub const fn pmtud(mut self, pmtud: bool) -> Self {
         self.pmtud = pmtud;
+        self
+    }
+
+    #[must_use]
+    pub const fn get_initial_mtu(&self) -> Option<usize> {
+        self.initial_mtu
+    }
+
+    /// Set the initial MTU, including IP and UDP headers. The provided value will be rounded
+    /// down to the closest size in the PMTUD search table, unless the value is below the
+    /// minimum (in which case we will pick the minimum).
+    ///
+    /// If PMTUD is enabled, the initial MTU is only used until PMTUD starts (i.e., when the
+    /// handshake is confirmed), at which point the search restarts from the smallest MTU in the
+    /// search table.
+    #[must_use]
+    pub const fn initial_mtu(mut self, initial_mtu: usize) -> Self {
+        self.initial_mtu = Some(initial_mtu);
         self
     }
 
@@ -656,6 +701,13 @@ mod tests {
         assert!(params.pmtud_iface_mtu_enabled());
         let params = params.pmtud_iface_mtu(false);
         assert!(!params.pmtud_iface_mtu_enabled());
+    }
+
+    #[test]
+    fn initial_mtu() {
+        assert_eq!(ConnectionParameters::default().get_initial_mtu(), None);
+        let params = ConnectionParameters::default().initial_mtu(1500);
+        assert_eq!(params.get_initial_mtu(), Some(1500));
     }
 
     #[test]

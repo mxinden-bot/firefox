@@ -1930,6 +1930,7 @@ networking:
       - PacketNumberOverlap
       - PeerApplicationError
       - PeerError
+      - SingleHandshakeFlightUnanswered
       - StatelessReset
       - TooManyPtos
       - TooMuchData

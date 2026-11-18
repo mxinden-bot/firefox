@@ -178,6 +178,11 @@ pub struct QuicParameters {
     pub no_pmtud: bool,
 
     #[arg(long)]
+    /// The initial MTU, including IP and UDP headers. If PMTUD is enabled, it overrides this
+    /// value once the handshake is confirmed.
+    pub initial_mtu: Option<usize>,
+
+    #[arg(long)]
     /// Whether to slice the SNI.
     pub no_sni_slicing: bool,
 
@@ -208,6 +213,7 @@ impl Default for QuicParameters {
             slow_start: SlowStart::Classic,
             no_pacing: false,
             no_pmtud: false,
+            initial_mtu: None,
             preferred_address_v4: None,
             preferred_address_v6: None,
             no_sni_slicing: false,
@@ -289,6 +295,9 @@ impl QuicParameters {
             .pmtud(!self.no_pmtud)
             .sni_slicing(!self.no_sni_slicing)
             .abe(!self.no_abe);
+        if let Some(mtu) = self.initial_mtu {
+            params = params.initial_mtu(mtu);
+        }
         params = if let Some(pa) = self.preferred_address() {
             params.preferred_address(pa)
         } else {
@@ -304,8 +313,6 @@ impl QuicParameters {
         } else {
             let version = match alpn {
                 "h3" | "hq-interop" => Version::Version1,
-                #[cfg(feature = "draft-29")]
-                "h3-29" | "hq-29" => Version::Draft29,
                 _ => Version::default(),
             };
             params.versions(version, Version::all())

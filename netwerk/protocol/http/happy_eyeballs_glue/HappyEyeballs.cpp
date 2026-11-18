@@ -14,10 +14,11 @@ nsresult HappyEyeballs::Init(HappyEyeballs** aHappyEyeballs,
                              happy_eyeballs::IpPreference aPref,
                              happy_eyeballs::HttpVersions aHttpVersions,
                              happy_eyeballs::ResolutionMode aResolution,
-                             uint32_t aConnectionAttemptDelayMs) {
+                             uint32_t aConnectionAttemptDelayMs,
+                             bool aOptimisticQuic) {
   return happy_eyeballs::happy_eyeballs_create(
       (const HappyEyeballs**)aHappyEyeballs, &aOrigin, aPort, aAltSvc, aPref,
-      aHttpVersions, aResolution, aConnectionAttemptDelayMs);
+      aHttpVersions, aResolution, aConnectionAttemptDelayMs, aOptimisticQuic);
 }
 
 }  // namespace net
