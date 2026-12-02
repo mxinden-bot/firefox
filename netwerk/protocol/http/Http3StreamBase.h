@@ -6,6 +6,7 @@
 #define mozilla_net_Http3StreamBase_h
 
 #include "ARefBase.h"
+#include "UrgencyQueue.h"
 #include "mozilla/WeakPtr.h"
 #include "nsAHttpTransaction.h"
 #include "nsIClassOfService.h"
@@ -31,6 +32,9 @@ class Http3StreamBase : public SupportsWeakPtr, public ARefBase {
 
   bool HasStreamId() const { return mStreamId != UINT64_MAX; }
   uint64_t StreamId() const { return mStreamId; }
+
+  // RFC 9218 urgency used to order this stream in the session's send queues.
+  virtual uint8_t SendUrgency() { return kDefaultUrgency; }
 
   [[nodiscard]] virtual nsresult ReadSegments() = 0;
   [[nodiscard]] virtual nsresult WriteSegments() = 0;

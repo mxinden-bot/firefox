@@ -990,6 +990,8 @@ skip-if = [
 
 ["test_http1-proxy.js"]
 
+["test_http1_urgency_scheduling.js"]
+
 ["test_http2-proxy-failing.js"]
 run-sequentially = ["true"] # node server exceptions dont replay well
 skip-if = [

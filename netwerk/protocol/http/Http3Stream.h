@@ -60,6 +60,7 @@ class Http3Stream : public nsAHttpSegmentReader,
 
   uint8_t PriorityUrgency();
   bool PriorityIncremental();
+  uint8_t SendUrgency() override;
 
  protected:
   ~Http3Stream() = default;

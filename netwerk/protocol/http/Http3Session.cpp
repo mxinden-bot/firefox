@@ -482,7 +482,7 @@ void Http3Session::Shutdown() {
   // O(n^2). Only streams that are still flagged as queued were not owned by
   // any of the lists above and still need to be closed.
   RefPtr<Http3StreamBase> stream;
-  while ((stream = mQueuedStreams.PopFront())) {
+  while ((stream = mQueuedStreams.Pop())) {
     if (!stream->Queued()) {
       continue;
     }
@@ -490,7 +490,7 @@ void Http3Session::Shutdown() {
     stream->SetQueued(false);
     stream->Close(NS_ERROR_ABORT);
   }
-  while ((stream = mReadyForWrite.PopFront())) {
+  while ((stream = mReadyForWrite.Pop())) {
     stream->SetInTxQueue(false);
   }
   while ((stream = mSlowConsumersReadyForRead.PopFront())) {
@@ -1727,14 +1727,14 @@ void Http3Session::QueueStream(Http3StreamBase* stream) {
   LOG3(("Http3Session::QueueStream %p stream %p queued.", this, stream));
 
   stream->SetQueued(true);
-  mQueuedStreams.Push(stream);
+  mQueuedStreams.Push(stream->SendUrgency(), stream);
 }
 
 void Http3Session::ProcessPending() {
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
 
   RefPtr<Http3StreamBase> stream;
-  while ((stream = mQueuedStreams.PopFront())) {
+  while ((stream = mQueuedStreams.Pop())) {
     LOG3(("Http3Session::ProcessPending %p stream %p woken from queue.", this,
           stream.get()));
     MOZ_ASSERT(stream->Queued());
@@ -1762,17 +1762,19 @@ void Http3Session::AddStreamToReadyForWrite(Http3StreamBase* aStream) {
   if (aStream->IsInTxQueue()) {
     return;
   }
-  mReadyForWrite.Push(aStream);
+  mReadyForWrite.Push(aStream->SendUrgency(), aStream);
   aStream->SetInTxQueue(true);
 }
 
 void Http3Session::RemoveStreamFromQueues(Http3StreamBase* aStream) {
   // The queues are only scanned when the stream is actually in them.
   if (aStream->IsInTxQueue()) {
-    RemoveStreamFromQueue(aStream, mReadyForWrite);
+    mReadyForWrite.RemoveIf(
+        [&](const auto& aEntry) { return aEntry == aStream; });
   }
   if (aStream->Queued()) {
-    RemoveStreamFromQueue(aStream, mQueuedStreams);
+    mQueuedStreams.RemoveIf(
+        [&](const auto& aEntry) { return aEntry == aStream; });
   }
   if (aStream->IsInRxQueue()) {
     RemoveStreamFromQueue(aStream, mSlowConsumersReadyForRead);
@@ -1864,7 +1866,7 @@ nsresult Http3Session::TryActivating(
            "concurrent streams\n",
            this, aStream));
       mTransactionsBlockedByStreamLimitCount++;
-      if (mQueuedStreams.GetSize() == 0) {
+      if (mQueuedStreams.Count() == 0) {
         mBlockedByStreamLimitCount++;
       }
       QueueStream(aStream);
@@ -2226,7 +2228,7 @@ nsresult Http3Session::SendData(nsIUDPSocket* socket) {
   nsTArray<RefPtr<Http3StreamBase>> blockedStreams;
 
   // Step 1)
-  while (CanSendData() && (stream = mReadyForWrite.PopFront())) {
+  while (CanSendData() && (stream = mReadyForWrite.Pop())) {
     LOG(("Http3Session::SendData call ReadSegments from stream=%p [this=%p]",
          stream.get(), this));
     stream->SetInTxQueue(false);
@@ -2302,7 +2304,7 @@ void Http3Session::StreamReadyToWrite(Http3StreamBase* aStream) {
 }
 
 void Http3Session::MaybeResumeSend() {
-  if ((mReadyForWrite.GetSize() > 0) && CanSendData() && mConnection) {
+  if ((mReadyForWrite.Count() > 0) && CanSendData() && mConnection) {
     (void)mConnection->ResumeSend();
   }
 }

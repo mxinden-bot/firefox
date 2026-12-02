@@ -25,6 +25,19 @@ static uint64_t TabIdForQueuing(nsAHttpTransaction* transaction) {
              : 0;
 }
 
+static uint8_t Urgency(nsHttpTransaction* aTrans) {
+  return nsHttpHandler::UrgencyFromCoSFlags(aTrans->GetClassOfService().Flags(),
+                                            aTrans->Priority());
+}
+
+static bool SameRank(nsHttpTransaction* t1, nsHttpTransaction* t2) {
+  if (StaticPrefs::network_http_urgency_scheduling_enabled() &&
+      Urgency(t1) != Urgency(t2)) {
+    return false;
+  }
+  return t1->Priority() == t2->Priority();
+}
+
 // This function decides the transaction's order in the pending queue.
 // Given two transactions t1 and t2, returning true means that t2 is
 // more important than t1 and thus should be dispatched first.
@@ -41,6 +54,14 @@ static bool TransactionComparator(nsHttpTransaction* t1,
 
   if (t2Blocking > t1Blocking) {
     return true;
+  }
+
+  if (StaticPrefs::network_http_urgency_scheduling_enabled()) {
+    uint8_t u1 = Urgency(t1);
+    uint8_t u2 = Urgency(t2);
+    if (u1 != u2) {
+      return u1 > u2;
+    }
   }
 
   return t1->Priority() >= t2->Priority();
@@ -72,7 +93,9 @@ void PendingTransactionQueue::InsertTransactionSorted(
   // insert the transaction into the front of the queue based on following
   // rules:
   // 1. The transaction has NS_HTTP_LOAD_AS_BLOCKING or NS_HTTP_LOAD_UNBLOCKED.
-  // 2. The transaction's priority is higher.
+  // 2. The transaction's urgency is lower (more urgent), if
+  //    network.http.urgency_scheduling.enabled.
+  // 3. The transaction's priority is higher.
   //
   // search in reverse order under the assumption that many of the
   // existing transactions will have the same priority (usually 0).
@@ -87,8 +110,8 @@ void PendingTransactionQueue::InsertTransactionSorted(
         int32_t samePriorityCount;
         for (samePriorityCount = 0; i - samePriorityCount >= 0;
              ++samePriorityCount) {
-          if (pendingQ[i - samePriorityCount]->Transaction()->Priority() !=
-              trans->Priority()) {
+          if (!SameRank(pendingQ[i - samePriorityCount]->Transaction(),
+                        trans)) {
             break;
           }
         }

@@ -502,6 +502,12 @@ uint8_t Http3Stream::PriorityUrgency() {
   return mPriorityUrgency;
 }
 
+uint8_t Http3Stream::SendUrgency() {
+  return StaticPrefs::network_http_urgency_scheduling_enabled()
+             ? PriorityUrgency()
+             : kDefaultUrgency;
+}
+
 bool Http3Stream::PriorityIncremental() {
   if (!StaticPrefs::network_http_http3_priority()) {
     // send default priority which is equivalent to sending no priority

@@ -10,6 +10,7 @@
 
 #include "ASpdySession.h"
 #include "Http2Compression.h"
+#include "UrgencyQueue.h"
 #include "mozilla/Queue.h"
 #include "mozilla/UniquePtr.h"
 #include "mozilla/WeakPtr.h"
@@ -48,18 +49,20 @@ class Http2StreamQueueManager final {
   already_AddRefed<Http2StreamBase> GetNextStreamFromQueue(
       Http2StreamQueueType aType);
 
-  uint32_t GetWriteQueueSize() const { return mReadyForWrite.Count(); }
+  uint32_t GetWriteQueueSize() const {
+    return static_cast<uint32_t>(mReadyForWrite.Count());
+  }
 
  private:
   using StreamQueue = mozilla::Queue<WeakPtr<Http2StreamBase>>;
+  using StreamUrgencyQueue = UrgencyQueue<WeakPtr<Http2StreamBase>>;
 
-  StreamQueue& GetQueue(Http2StreamQueueType aType);
   bool GetQueueFlag(Http2StreamQueueType aType, Http2StreamBase* aStream);
   void SetQueueFlag(Http2StreamQueueType aType, Http2StreamBase* aStream,
                     bool value);
 
-  StreamQueue mReadyForWrite;
-  StreamQueue mQueuedStreams;
+  StreamUrgencyQueue mReadyForWrite;
+  StreamUrgencyQueue mQueuedStreams;
   StreamQueue mSlowConsumersReadyForRead;
 };
 

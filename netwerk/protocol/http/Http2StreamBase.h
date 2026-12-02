@@ -83,6 +83,9 @@ class Http2StreamBase : public nsISupports,
   nsHttpTransaction* HttpTransaction();
   virtual nsIRequestContext* RequestContext() { return nullptr; }
 
+  // RFC 9218 urgency used to order this stream in the session's send queues.
+  uint8_t SendUrgency();
+
   virtual void CloseStream(nsresult reason) = 0;
   void SetResponseIsComplete();
 

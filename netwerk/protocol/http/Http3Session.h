@@ -6,6 +6,7 @@
 #define Http3Session_H_
 
 #include "HttpTrafficAnalyzer.h"
+#include "UrgencyQueue.h"
 #include "mozilla/Array.h"
 #include "mozilla/WeakPtr.h"
 #include "mozilla/dom/PWebTransport.h"
@@ -454,10 +455,10 @@ class Http3Session final : public Http3SessionBase,
   nsRefPtrHashtable<nsPtrHashKey<nsAHttpTransaction>, Http3StreamBase>
       mStreamTransactionHash;
 
-  nsRefPtrDeque<Http3StreamBase> mReadyForWrite;
+  UrgencyQueue<RefPtr<Http3StreamBase>> mReadyForWrite;
 
   nsRefPtrDeque<Http3StreamBase> mSlowConsumersReadyForRead;
-  nsRefPtrDeque<Http3StreamBase> mQueuedStreams;
+  UrgencyQueue<RefPtr<Http3StreamBase>> mQueuedStreams;
 
   enum State {
     INITIALIZING,

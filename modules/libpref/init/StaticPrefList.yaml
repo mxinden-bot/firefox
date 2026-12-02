@@ -15686,6 +15686,15 @@
 #endif
   mirror: always
 
+# Whether requests are put on the wire in order of their RFC 9218 urgency
+# (derived from class of service and fetchpriority). Applies to the connection
+# manager's pending queue (HTTP/1.1, and any request waiting for a connection)
+# and to the HTTP/2 and HTTP/3 session send queues.
+- name: network.http.urgency_scheduling.enabled
+  type: RelaxedAtomicBool
+  value: @IS_NIGHTLY_BUILD@
+  mirror: always
+
 # Treat all Unicode labels as confusable/unsafe so that they show up
 # as Punycode in the UI.
 - name: network.IDN_show_punycode

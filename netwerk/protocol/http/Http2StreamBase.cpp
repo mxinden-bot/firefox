@@ -921,6 +921,18 @@ void Http2StreamBase::UpdateServerReceiveWindow(int32_t delta) {
   }
 }
 
+uint8_t Http2StreamBase::SendUrgency() {
+  if (!StaticPrefs::network_http_urgency_scheduling_enabled()) {
+    return kDefaultUrgency;
+  }
+  nsHttpTransaction* trans = HttpTransaction();
+  if (!trans) {
+    return kDefaultUrgency;
+  }
+  return nsHttpHandler::UrgencyFromCoSFlags(trans->GetClassOfService().Flags(),
+                                            trans->Priority());
+}
+
 void Http2StreamBase::SetPriority(uint32_t newPriority) {
   int32_t httpPriority = static_cast<int32_t>(newPriority);
   if (httpPriority > kWorstPriority) {

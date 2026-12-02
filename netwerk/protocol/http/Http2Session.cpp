@@ -50,21 +50,6 @@ namespace net {
 
 extern const nsCString& TRRProviderKey();
 
-Http2StreamQueueManager::StreamQueue& Http2StreamQueueManager::GetQueue(
-    Http2StreamQueueType aType) {
-  switch (aType) {
-    case Http2StreamQueueType::ReadyForWrite:
-      return mReadyForWrite;
-    case Http2StreamQueueType::QueuedStreams:
-      return mQueuedStreams;
-    case Http2StreamQueueType::SlowConsumersReadyForRead:
-      return mSlowConsumersReadyForRead;
-    default:
-      MOZ_CRASH("Invalid queue type");
-      return mReadyForWrite;
-  }
-}
-
 bool Http2StreamQueueManager::GetQueueFlag(Http2StreamQueueType aType,
                                            Http2StreamBase* aStream) {
   switch (aType) {
@@ -114,22 +99,42 @@ void Http2StreamQueueManager::AddStreamToQueue(Http2StreamQueueType aType,
     return;
   }
 
-  GetQueue(aType).Push(aStream);
+  switch (aType) {
+    case Http2StreamQueueType::ReadyForWrite:
+      mReadyForWrite.Push(aStream->SendUrgency(), aStream);
+      break;
+    case Http2StreamQueueType::QueuedStreams:
+      mQueuedStreams.Push(aStream->SendUrgency(), aStream);
+      break;
+    case Http2StreamQueueType::SlowConsumersReadyForRead:
+      mSlowConsumersReadyForRead.Push(aStream);
+      break;
+  }
   SetQueueFlag(aType, aStream, true);
 }
 
 already_AddRefed<Http2StreamBase>
 Http2StreamQueueManager::GetNextStreamFromQueue(Http2StreamQueueType aType) {
-  StreamQueue& queue = GetQueue(aType);
-
-  while (!queue.IsEmpty()) {
-    RefPtr<Http2StreamBase> stream = queue.Pop().get();
-    if (stream && GetQueueFlag(aType, stream)) {
-      SetQueueFlag(aType, stream, false);
-      return stream.forget();
+  auto popNext = [&](auto& aQueue) -> already_AddRefed<Http2StreamBase> {
+    while (!aQueue.IsEmpty()) {
+      RefPtr<Http2StreamBase> stream = aQueue.Pop().get();
+      if (stream && GetQueueFlag(aType, stream)) {
+        SetQueueFlag(aType, stream, false);
+        return stream.forget();
+      }
     }
-  }
+    return nullptr;
+  };
 
+  switch (aType) {
+    case Http2StreamQueueType::ReadyForWrite:
+      return popNext(mReadyForWrite);
+    case Http2StreamQueueType::QueuedStreams:
+      return popNext(mQueuedStreams);
+    case Http2StreamQueueType::SlowConsumersReadyForRead:
+      return popNext(mSlowConsumersReadyForRead);
+  }
+  MOZ_ASSERT_UNREACHABLE("Invalid queue type");
   return nullptr;
 }
 

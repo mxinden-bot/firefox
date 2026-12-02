@@ -2531,8 +2531,12 @@ void nsHttpConnectionMgr::OnMsgUpdateClassOfServiceOnTransaction(
   trans->SetClassOfService(cos);
 
   // incremental change alone will not trigger a reschedule
-  if ((previous.Flags() ^ cos.Flags()) &
-      (NS_HTTP_LOAD_AS_BLOCKING | NS_HTTP_LOAD_UNBLOCKED)) {
+  bool urgencyChanged =
+      StaticPrefs::network_http_urgency_scheduling_enabled() &&
+      nsHttpHandler::UrgencyFromCoSFlags(previous.Flags(), trans->Priority()) !=
+          nsHttpHandler::UrgencyFromCoSFlags(cos.Flags(), trans->Priority());
+  if (urgencyChanged || ((previous.Flags() ^ cos.Flags()) &
+                         (NS_HTTP_LOAD_AS_BLOCKING | NS_HTTP_LOAD_UNBLOCKED))) {
     (void)RescheduleTransaction(trans, trans->Priority());
   }
 }

@@ -305,6 +305,7 @@ SOURCE_HEADERS += [
     "TlsHandshaker.h",
     "TLSTransportLayer.h",
     "TRRServiceChannel.h",
+    "UrgencyQueue.h",
     "WebTransportCertificateVerifier.h",
     "WebTransportFlowControl.h",
     "WebTransportSessionBase.h",
