@@ -14,7 +14,7 @@ use std::{
     ffi::c_void,
     io,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6},
-    num::NonZeroUsize,
+    num::{NonZeroU32, NonZeroU8, NonZeroUsize},
     path::PathBuf,
     ptr,
     rc::Rc,
@@ -608,8 +608,8 @@ impl NeqoHttp3Conn {
             ));
 
         // 0 means "use neqo's spec-compliant default PTO scaling".
-        if fast_pto > 0 {
-            if let Ok(v) = u8::try_from(fast_pto) {
+        if let Some(fast_pto) = NonZeroU32::new(fast_pto) {
+            if let Ok(v) = NonZeroU8::try_from(fast_pto) {
                 params = params.fast_pto(v);
             } else {
                 debug_assert!(false, "fast_pto value {fast_pto} exceeds u8::MAX");

@@ -2726,7 +2726,7 @@ impl Connection {
     ) -> Res<SendOptionBatch> {
         let packet_tos = path.borrow().tos();
         let mut send_buffer = self.recycled_buffer.take();
-        let mut max_datagram_size = None;
+        let mut max_datagram_size: Option<NonZeroUsize> = None;
         let mut num_datagrams = 0;
         let mtu = path.borrow().plpmtu();
         let address_family_max_mtu = path.borrow().pmtud().address_family_max_mtu();
@@ -2756,7 +2756,7 @@ impl Connection {
                 // the batch are each `datagram_size` large. The next datagram
                 // can be up to `mtu` large. Break in case the next could be
                 // larger than the ones already in the batch.
-                datagram_size < mtu
+                datagram_size.get() < mtu
                 // GSO allows total datagram batch size up to the address family
                 // max MTU. If the next datagram could exceed that limit, break.
                 //
@@ -2781,7 +2781,9 @@ impl Connection {
                         "MTU does not change within batch"
                     );
                     num_datagrams += 1;
-                    let datagram_size = send_buffer.len() - send_buffer_len_before;
+                    let datagram_size =
+                        NonZeroUsize::new(send_buffer.len() - send_buffer_len_before)
+                            .ok_or(Error::Internal)?;
                     let max_datagram_size = *max_datagram_size.get_or_insert(datagram_size);
 
                     // GSO requires that all datagrams in a batch are of equal
@@ -3319,9 +3321,7 @@ impl Connection {
                     Err(Error::VersionNegotiation)
                 }
             }
-        } else if self.reacted_to_vn()
-            || (self.version != Version::Version1 && !self.version.is_draft())
-        {
+        } else if self.reacted_to_vn() || self.version != Version::Version1 {
             info!("[{self}] validate_versions: missing extension");
             Err(Error::VersionNegotiation)
         } else {
@@ -3376,14 +3376,15 @@ impl Connection {
         let was_authentication_pending =
             *self.crypto.tls().state() == HandshakeState::AuthenticationPending;
         let try_update = data.is_some();
-        match self
+        let tls_state = self
             .crypto
             .handshake(now, space, data)
-            .map_err(|e| self.tps.borrow_mut().take_error().unwrap_or(e))?
-        {
+            .map_err(|e| self.tps.borrow_mut().take_error().unwrap_or(e))?;
+        match tls_state {
             HandshakeState::Authenticated(_) | HandshakeState::InProgress => (),
             HandshakeState::AuthenticationPending => {
                 if !was_authentication_pending {
+                    self.validate_transport_parameters()?;
                     self.events.authentication_needed();
                 }
             }
@@ -3392,6 +3393,7 @@ impl Connection {
                 .ech_fallback_authentication_needed(public_name.clone()),
             HandshakeState::Complete(_) => {
                 if !self.state.connected() {
+                    self.validate_transport_parameters()?;
                     self.set_connected(now)?;
                 }
             }
@@ -3426,6 +3428,16 @@ impl Connection {
             }
         }
 
+        Ok(())
+    }
+
+    /// Validate that a client has received the server's transport parameters
+    /// before proceeding past authentication or handshake completion.
+    fn validate_transport_parameters(&self) -> Res<()> {
+        if self.role == Role::Client && self.tps.borrow().remote_handshake().is_none() {
+            warn!("[{self}] No transport parameters, closing connection");
+            return Err(Error::CryptoAlert(109)); // missing_extension
+        }
         Ok(())
     }
 

@@ -63,10 +63,6 @@ default = [
     "blapi",
     "log-bridge",
 ]
-draft-29 = [
-    "neqo-http3/draft-29",
-    "neqo-transport/draft-29",
-]
 log-bridge = ["neqo-common/log-bridge"]
 
 [lib]
@@ -202,7 +198,6 @@ package = "codspeed-criterion-compat"
 
 [dev-dependencies.neqo-bin]
 path = "."
-features = ["draft-29"]
 default-features = false
 
 [dev-dependencies.test-fixture]
