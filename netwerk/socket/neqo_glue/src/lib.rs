@@ -14,7 +14,7 @@ use std::{
     ffi::c_void,
     io,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6},
-    num::NonZeroUsize,
+    num::{NonZeroU8, NonZeroUsize},
     path::PathBuf,
     ptr,
     rc::Rc,
@@ -609,7 +609,7 @@ impl NeqoHttp3Conn {
 
         // 0 means "use neqo's spec-compliant default PTO scaling".
         if fast_pto > 0 {
-            if let Ok(v) = u8::try_from(fast_pto) {
+            if let Some(v) = u8::try_from(fast_pto).ok().and_then(NonZeroU8::new) {
                 params = params.fast_pto(v);
             } else {
                 debug_assert!(false, "fast_pto value {fast_pto} exceeds u8::MAX");
@@ -1920,6 +1920,9 @@ impl From<TransportError> for CloseError {
             TransportError::DisabledVersion => Self::TransportInternalErrorOther(29),
             TransportError::UnknownTransportParameter => Self::TransportInternalErrorOther(30),
             TransportError::TooManyPtos => Self::TransportInternalErrorOther(31),
+            TransportError::SingleHandshakeFlightUnanswered => {
+                Self::TransportInternalErrorOther(32)
+            }
         }
     }
 }
@@ -1990,6 +1993,7 @@ const fn transport_error_to_glean_label(error: &TransportError) -> &'static str 
         TransportError::WrongRole => "WrongRole",
         TransportError::UnknownTransportParameter => "UnknownTransportParameter",
         TransportError::TooManyPtos => "TooManyPtos",
+        TransportError::SingleHandshakeFlightUnanswered => "SingleHandshakeFlightUnanswered",
     }
 }
 

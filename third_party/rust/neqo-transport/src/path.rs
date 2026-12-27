@@ -636,7 +636,14 @@ impl Path {
         qlog: Qlog,
         now: Instant,
     ) -> Self {
-        let mut sender = PacketSender::new(conn_params, Pmtud::new(remote.ip()), now);
+        let mut sender = PacketSender::new(
+            conn_params,
+            conn_params.get_initial_mtu().map_or_else(
+                || Pmtud::new(remote.ip()),
+                |mtu| Pmtud::with_initial_mtu(remote.ip(), mtu),
+            ),
+            now,
+        );
         sender.set_qlog(qlog.clone());
         Self {
             local,
@@ -798,20 +805,14 @@ impl Path {
         payload: Vec<u8>,
         tos: Tos,
         num_datagrams: usize,
-        datagram_size: usize,
+        datagram_size: NonZeroUsize,
         stats: &mut Stats,
     ) -> datagram::Batch {
         // Make sure to use the TOS value from before calling ecn::Info::on_packet_sent, which may
         // update the ECN state and can hence change it - this packet should still be sent
         // with the current value.
         self.ecn_info.on_packet_sent(num_datagrams, stats);
-        datagram::Batch::new(
-            self.local,
-            self.remote,
-            tos,
-            NonZeroUsize::new(datagram_size).expect("datagram size cannot be zero"),
-            payload,
-        )
+        datagram::Batch::new(self.local, self.remote, tos, datagram_size, payload)
     }
 
     /// Get local address as `SocketAddr`

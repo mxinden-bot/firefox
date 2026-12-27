@@ -13,7 +13,7 @@
 edition = "2024"
 rust-version = "1.95.0"
 name = "neqo-bin"
-version = "0.37.0"
+version = "0.38.0"
 authors = ["The Neqo Authors <necko@mozilla.com>"]
 build = "build.rs"
 autolib = false
@@ -62,10 +62,6 @@ blapi = ["neqo-transport/blapi"]
 default = [
     "blapi",
     "log-bridge",
-]
-draft-29 = [
-    "neqo-http3/draft-29",
-    "neqo-transport/draft-29",
 ]
 log-bridge = ["neqo-common/log-bridge"]
 
@@ -202,7 +198,6 @@ package = "codspeed-criterion-compat"
 
 [dev-dependencies.neqo-bin]
 path = "."
-features = ["draft-29"]
 default-features = false
 
 [dev-dependencies.test-fixture]

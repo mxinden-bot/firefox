@@ -1930,12 +1930,14 @@ networking:
       - PacketNumberOverlap
       - PeerApplicationError
       - PeerError
+      - SingleHandshakeFlightUnanswered
       - StatelessReset
       - TooManyPtos
       - TooMuchData
       - UnexpectedMessage
       - UnknownConnectionId
       - UnknownFrameType
+      - UnknownTransportParameter
       - VersionNegotiation
       - WrongRole
 
