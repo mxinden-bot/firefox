@@ -1920,6 +1920,9 @@ impl From<TransportError> for CloseError {
             TransportError::DisabledVersion => Self::TransportInternalErrorOther(29),
             TransportError::UnknownTransportParameter => Self::TransportInternalErrorOther(30),
             TransportError::TooManyPtos => Self::TransportInternalErrorOther(31),
+            TransportError::SingleHandshakeFlightUnanswered => {
+                Self::TransportInternalErrorOther(32)
+            }
         }
     }
 }
@@ -1990,6 +1993,7 @@ const fn transport_error_to_glean_label(error: &TransportError) -> &'static str 
         TransportError::WrongRole => "WrongRole",
         TransportError::UnknownTransportParameter => "UnknownTransportParameter",
         TransportError::TooManyPtos => "TooManyPtos",
+        TransportError::SingleHandshakeFlightUnanswered => "SingleHandshakeFlightUnanswered",
     }
 }
 
