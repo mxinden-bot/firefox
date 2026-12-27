@@ -17720,6 +17720,13 @@
   mirror: always
   rust: true
 
+# The initial MTU, including IP and UDP headers, of a connection to an HTTP/3
+# proxy. 0 uses neqo's default.
+- name: network.http.http3.proxy_initial_mtu
+  type: RelaxedAtomicUint32
+  value: 1380
+  mirror: always
+
 # When true, force TRR connections to use HTTP/3 first
 - name: network.trr.force_http3_first
   type: RelaxedAtomicBool

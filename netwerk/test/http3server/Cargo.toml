@@ -6,11 +6,11 @@ edition = "2021"
 license = "MPL-2.0"
 
 [dependencies]
-neqo-bin = { tag = "v0.37.0", git = "https://github.com/mozilla/neqo" }
-neqo-transport = { tag = "v0.37.0", git = "https://github.com/mozilla/neqo", features = ["gecko"] }
-neqo-common = { tag = "v0.37.0", git = "https://github.com/mozilla/neqo" }
-neqo-http3 = { tag = "v0.37.0", git = "https://github.com/mozilla/neqo" }
-neqo-qpack = { tag = "v0.37.0", git = "https://github.com/mozilla/neqo" }
+neqo-bin = { rev = "723ef7c0b587c81e3e207292cf4354a2839e6081", git = "https://github.com/mozilla/neqo" }
+neqo-transport = { rev = "723ef7c0b587c81e3e207292cf4354a2839e6081", git = "https://github.com/mozilla/neqo", features = ["gecko"] }
+neqo-common = { rev = "723ef7c0b587c81e3e207292cf4354a2839e6081", git = "https://github.com/mozilla/neqo" }
+neqo-http3 = { rev = "723ef7c0b587c81e3e207292cf4354a2839e6081", git = "https://github.com/mozilla/neqo" }
+neqo-qpack = { rev = "723ef7c0b587c81e3e207292cf4354a2839e6081", git = "https://github.com/mozilla/neqo" }
 log = "0.4.0"
 tracing = "0.1"
 base64 = "0.22"

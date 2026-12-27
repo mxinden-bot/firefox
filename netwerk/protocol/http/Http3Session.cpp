@@ -170,6 +170,12 @@ nsresult Http3Session::Init(nsHttpConnectionInfo* aConnInfo,
   // The outer connection of a connect-udp tunnel already paces its traffic.
   bool pacingEnabled = !aIsInTunnel;
 
+  // Some proxies size their packets by our first ones, so make these large
+  // enough to tunnel the origin's packets. 0 means "use neqo's default".
+  uint32_t initialMTU =
+      isOuterConnection ? StaticPrefs::network_http_http3_proxy_initial_mtu()
+                        : 0;
+
   nsresult rv;
   if (mUseNSPRForIO) {
     rv = NeqoHttp3Conn::InitUseNSPRForIO(
@@ -180,7 +186,7 @@ nsresult Http3Session::Init(nsHttpConnectionInfo* aConnInfo,
         StaticPrefs::network_http_http3_max_stream_data(),
         StaticPrefs::network_http_http3_version_negotiation_enabled(),
         mConnInfo->GetWebTransport(), gHttpHandler->Http3QlogDir(), idleTimeout,
-        fastPto, pacingEnabled, getter_AddRefs(mHttp3Connection));
+        fastPto, initialMTU, pacingEnabled, getter_AddRefs(mHttp3Connection));
   } else {
     rv = NeqoHttp3Conn::Init(
         mSocketControl->GetHostName(), alpn, selfAddr, peerAddr,
@@ -190,7 +196,7 @@ nsresult Http3Session::Init(nsHttpConnectionInfo* aConnInfo,
         StaticPrefs::network_http_http3_max_stream_data(),
         StaticPrefs::network_http_http3_version_negotiation_enabled(),
         mConnInfo->GetWebTransport(), gHttpHandler->Http3QlogDir(), idleTimeout,
-        fastPto, socket->GetFileDescriptor(), isOuterConnection,
+        fastPto, socket->GetFileDescriptor(), isOuterConnection, initialMTU,
         getter_AddRefs(mHttp3Connection));
   }
   if (NS_FAILED(rv)) {

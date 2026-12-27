@@ -5487,7 +5487,7 @@ dependencies = [
 [[package]]
 name = "mtu"
 version = "0.5.0"
-source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
+source = "git+https://github.com/mozilla/neqo?rev=723ef7c0b587c81e3e207292cf4354a2839e6081#723ef7c0b587c81e3e207292cf4354a2839e6081"
 dependencies = [
  "cfg_aliases",
  "libc",
@@ -5567,7 +5567,7 @@ dependencies = [
 [[package]]
 name = "neqo-bin"
 version = "0.37.0"
-source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
+source = "git+https://github.com/mozilla/neqo?rev=723ef7c0b587c81e3e207292cf4354a2839e6081#723ef7c0b587c81e3e207292cf4354a2839e6081"
 dependencies = [
  "cfg_aliases",
  "clap",
@@ -5595,7 +5595,7 @@ dependencies = [
 [[package]]
 name = "neqo-common"
 version = "0.37.0"
-source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
+source = "git+https://github.com/mozilla/neqo?rev=723ef7c0b587c81e3e207292cf4354a2839e6081#723ef7c0b587c81e3e207292cf4354a2839e6081"
 dependencies = [
  "enum-map",
  "libc",
@@ -5613,7 +5613,7 @@ dependencies = [
 [[package]]
 name = "neqo-http3"
 version = "0.37.0"
-source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
+source = "git+https://github.com/mozilla/neqo?rev=723ef7c0b587c81e3e207292cf4354a2839e6081#723ef7c0b587c81e3e207292cf4354a2839e6081"
 dependencies = [
  "enumset",
  "http",
@@ -5632,7 +5632,7 @@ dependencies = [
 [[package]]
 name = "neqo-qpack"
 version = "0.37.0"
-source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
+source = "git+https://github.com/mozilla/neqo?rev=723ef7c0b587c81e3e207292cf4354a2839e6081#723ef7c0b587c81e3e207292cf4354a2839e6081"
 dependencies = [
  "neqo-common",
  "neqo-transport",
@@ -5644,7 +5644,7 @@ dependencies = [
 [[package]]
 name = "neqo-transport"
 version = "0.37.0"
-source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
+source = "git+https://github.com/mozilla/neqo?rev=723ef7c0b587c81e3e207292cf4354a2839e6081#723ef7c0b587c81e3e207292cf4354a2839e6081"
 dependencies = [
  "enum-map",
  "enumset",
@@ -5665,7 +5665,7 @@ dependencies = [
 [[package]]
 name = "neqo-udp"
 version = "0.37.0"
-source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
+source = "git+https://github.com/mozilla/neqo?rev=723ef7c0b587c81e3e207292cf4354a2839e6081#723ef7c0b587c81e3e207292cf4354a2839e6081"
 dependencies = [
  "cfg_aliases",
  "libc",

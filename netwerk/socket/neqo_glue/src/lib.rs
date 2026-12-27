@@ -14,7 +14,7 @@ use std::{
     ffi::c_void,
     io,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6},
-    num::NonZeroUsize,
+    num::{NonZeroU8, NonZeroUsize},
     path::PathBuf,
     ptr,
     rc::Rc,
@@ -472,6 +472,7 @@ impl NeqoHttp3Conn {
         idle_timeout: u32,
         fast_pto: u32,
         pmtud_enabled: bool,
+        initial_mtu: u32,
         pacing_enabled: bool,
         socket: Option<i64>,
     ) -> Result<RefPtr<Self>, nsresult> {
@@ -607,9 +608,14 @@ impl NeqoHttp3Conn {
                 "network.ssl_tokens_cache_persistence"
             ));
 
+        // 0 means "use neqo's default".
+        if initial_mtu > 0 {
+            params = params.initial_mtu(initial_mtu as usize);
+        }
+
         // 0 means "use neqo's spec-compliant default PTO scaling".
         if fast_pto > 0 {
-            if let Ok(v) = u8::try_from(fast_pto) {
+            if let Some(v) = u8::try_from(fast_pto).ok().and_then(NonZeroU8::new) {
                 params = params.fast_pto(v);
             } else {
                 debug_assert!(false, "fast_pto value {fast_pto} exceeds u8::MAX");
@@ -1218,6 +1224,7 @@ pub extern "C" fn neqo_http3conn_new(
     fast_pto: u32,
     socket: i64,
     pmtud_enabled: bool,
+    initial_mtu: u32,
     result: &mut *const NeqoHttp3Conn,
 ) -> nsresult {
     *result = ptr::null_mut();
@@ -1237,6 +1244,7 @@ pub extern "C" fn neqo_http3conn_new(
         idle_timeout,
         fast_pto,
         pmtud_enabled,
+        initial_mtu,
         true,
         Some(socket),
     ) {
@@ -1264,6 +1272,7 @@ pub extern "C" fn neqo_http3conn_new_use_nspr_for_io(
     qlog_dir: &nsACString,
     idle_timeout: u32,
     fast_pto: u32,
+    initial_mtu: u32,
     pacing_enabled: bool,
     result: &mut *const NeqoHttp3Conn,
 ) -> nsresult {
@@ -1284,6 +1293,7 @@ pub extern "C" fn neqo_http3conn_new_use_nspr_for_io(
         idle_timeout,
         fast_pto,
         false,
+        initial_mtu,
         pacing_enabled,
         None,
     ) {

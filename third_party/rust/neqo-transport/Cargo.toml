@@ -127,7 +127,6 @@ build-fuzzing-corpus = [
 ]
 default = ["blapi"]
 disable-encryption = ["nss/disable-encryption"]
-draft-29 = []
 gecko = []
 
 [lib]
@@ -300,11 +299,6 @@ default-features = false
 version = "5"
 default-features = false
 package = "codspeed-criterion-compat"
-
-[dev-dependencies.neqo-transport]
-path = "."
-features = ["draft-29"]
-default-features = false
 
 [dev-dependencies.serde_json]
 version = "1.0"

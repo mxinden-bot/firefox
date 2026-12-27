@@ -4,7 +4,10 @@
 // option. This file may not be copied, modified, or distributed
 // except according to those terms.
 
-use std::{num::NonZeroUsize, time::Duration};
+use std::{
+    num::{NonZeroU8, NonZeroUsize},
+    time::Duration,
+};
 
 use enum_map::{Enum, EnumMap};
 use neqo_common::to_u64;
@@ -162,6 +165,8 @@ pub struct ConnectionParameters {
     pacing: bool,
     /// Whether the connection performs PLPMTUD.
     pmtud: bool,
+    /// The initial MTU, including IP and UDP headers.
+    initial_mtu: Option<usize>,
     /// Whether PMTUD should take the local interface MTU into account.
     pmtud_iface_mtu: bool,
     /// Whether the connection should use SNI slicing.
@@ -207,6 +212,7 @@ impl Default for ConnectionParameters {
             disable_migration: false,
             pacing: true,
             pmtud: false,
+            initial_mtu: None,
             pmtud_iface_mtu: true,
             sni_slicing: true,
             mlkem: true,
@@ -421,14 +427,9 @@ impl ConnectionParameters {
     /// Scaling PTO this way does not affect when persistent congestion is declared,
     /// but may change how many retransmissions are sent before declaring persistent
     /// congestion.
-    ///
-    /// # Panics
-    ///
-    /// A value of 0 is invalid and will cause a panic.
     #[must_use]
-    pub fn fast_pto(mut self, scale: u8) -> Self {
-        assert_ne!(scale, 0);
-        self.fast_pto = scale;
+    pub const fn fast_pto(mut self, scale: NonZeroU8) -> Self {
+        self.fast_pto = scale.get();
         self
     }
 
@@ -468,6 +469,24 @@ impl ConnectionParameters {
     #[must_use]
     pub const fn pmtud(mut self, pmtud: bool) -> Self {
         self.pmtud = pmtud;
+        self
+    }
+
+    #[must_use]
+    pub const fn get_initial_mtu(&self) -> Option<usize> {
+        self.initial_mtu
+    }
+
+    /// Set the initial MTU, including IP and UDP headers. The provided value will be rounded
+    /// down to the closest size in the PMTUD search table, unless the value is below the
+    /// minimum (in which case we will pick the minimum).
+    ///
+    /// If PMTUD is enabled, the initial MTU is only used until PMTUD starts (i.e., when the
+    /// handshake is confirmed), at which point the search restarts from the smallest MTU in the
+    /// search table.
+    #[must_use]
+    pub const fn initial_mtu(mut self, initial_mtu: usize) -> Self {
+        self.initial_mtu = Some(initial_mtu);
         self
     }
 
@@ -656,6 +675,13 @@ mod tests {
         assert!(params.pmtud_iface_mtu_enabled());
         let params = params.pmtud_iface_mtu(false);
         assert!(!params.pmtud_iface_mtu_enabled());
+    }
+
+    #[test]
+    fn initial_mtu() {
+        assert_eq!(ConnectionParameters::default().get_initial_mtu(), None);
+        let params = ConnectionParameters::default().initial_mtu(1500);
+        assert_eq!(params.get_initial_mtu(), Some(1500));
     }
 
     #[test]

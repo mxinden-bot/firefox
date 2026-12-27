@@ -110,9 +110,9 @@ git = "https://github.com/mozilla/mp4parse-rust"
 rev = "f0c80783227a1fb46f34cb04e10607045eac4297"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/mozilla/neqo?tag=v0.37.0"]
+[source."git+https://github.com/mozilla/neqo?rev=723ef7c0b587c81e3e207292cf4354a2839e6081"]
 git = "https://github.com/mozilla/neqo"
-tag = "v0.37.0"
+rev = "723ef7c0b587c81e3e207292cf4354a2839e6081"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/mozilla/nss-rs"]
