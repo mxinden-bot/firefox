@@ -3463,6 +3463,8 @@ nsresult Http2Session::ProcessSlowConsumer(Http2StreamBase* slowConsumer,
                                            uint32_t* countWritten) {
   LOG3(("Http2Session::ProcessSlowConsumer %p 0x%X\n", this,
         slowConsumer->StreamID()));
+  const uint32_t streamID = slowConsumer->StreamID();
+  const uint64_t unackedBefore = slowConsumer->LocalUnAcked();
   mSegmentWriter = writer;
   nsresult rv = slowConsumer->WriteSegments(this, count, countWritten);
   mSegmentWriter = nullptr;
@@ -3480,6 +3482,12 @@ nsresult Http2Session::ProcessSlowConsumer(Http2StreamBase* slowConsumer,
     // consumer is blocked again.
     UpdateLocalRwin(slowConsumer, 0);
     ConnectSlowConsumer(slowConsumer);
+  } else if (rv != NS_BASE_STREAM_CLOSED &&
+             mStreamIDHash.Get(streamID) == slowConsumer &&
+             slowConsumer->LocalUnAcked() > unackedBefore) {
+    // A tunnel's consumer read buffered data without telling us. Without an
+    // update, a peer that used up the window would never send again.
+    UpdateLocalRwin(slowConsumer, 0);
   }
 
   if (rv == NS_BASE_STREAM_CLOSED) {
