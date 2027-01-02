@@ -3361,8 +3361,8 @@ dependencies = [
 
 [[package]]
 name = "happy-eyeballs"
-version = "2.0.0"
-source = "git+https://github.com/mozilla/happy-eyeballs?tag=v2.0.0#e1cafefc315469ffca8d4302523eb6f012147aa9"
+version = "3.0.0"
+source = "git+https://github.com/mozilla/happy-eyeballs?tag=v3.0.0#76c9c832d020b59e8943913d5839e3a5030b4dfb"
 dependencies = [
  "thiserror 2.0.12",
  "tracing",

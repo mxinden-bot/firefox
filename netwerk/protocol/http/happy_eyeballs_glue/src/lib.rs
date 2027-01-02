@@ -541,7 +541,9 @@ impl HappyEyeballs {
                 id,
                 endpoint,
                 is_ech_retry,
+                optimistic,
             }) => {
+                debug_assert!(!optimistic, "optimistic QUIC is not enabled");
                 self.profiler.connection_attempt_started(id, &endpoint);
                 self.metrics.connection_attempt_started(id);
                 if let Some(ref ech) = endpoint.ech_config {
